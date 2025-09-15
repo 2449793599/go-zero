@@ -54,15 +54,18 @@ type (
 
 // NewDirectClientConf returns a RpcClientConf.
 func NewDirectClientConf(endpoints []string, app, token string) RpcClientConf {
+
 	return RpcClientConf{
 		Endpoints: endpoints,
 		App:       app,
 		Token:     token,
 	}
+
 }
 
 // NewEtcdClientConf returns a RpcClientConf.
 func NewEtcdClientConf(hosts []string, key, app, token string) RpcClientConf {
+
 	return RpcClientConf{
 		Etcd: discov.EtcdConf{
 			Hosts: hosts,
@@ -71,6 +74,7 @@ func NewEtcdClientConf(hosts []string, key, app, token string) RpcClientConf {
 		App:   app,
 		Token: token,
 	}
+
 }
 
 // HasEtcd checks if there is etcd settings in config.

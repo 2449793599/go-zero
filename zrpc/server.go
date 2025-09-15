@@ -16,42 +16,57 @@ import (
 // A RpcServer is a rpc server.
 type RpcServer struct {
 	server   internal.Server
-	register internal.RegisterFn
+	register internal.RegisterFn // 服务注册
 }
 
 // MustNewServer returns a RpcSever, exits on any error.
 func MustNewServer(c RpcServerConf, register internal.RegisterFn) *RpcServer {
+
 	server, err := NewServer(c, register)
+
 	logx.Must(err)
+
 	return server
+
 }
 
 // NewServer returns a RpcServer.
 func NewServer(c RpcServerConf, register internal.RegisterFn) (*RpcServer, error) {
+
 	var err error
+
 	if err = c.Validate(); err != nil {
 		return nil, err
 	}
 
 	var server internal.Server
+
 	metrics := stat.NewMetrics(c.ListenOn)
+
 	serverOptions := []internal.ServerOption{
 		internal.WithRpcHealth(c.Health),
 	}
 
 	if c.HasEtcd() {
+
 		server, err = internal.NewRpcPubServer(c.Etcd, c.ListenOn, serverOptions...)
+
 		if err != nil {
 			return nil, err
 		}
+
 	} else {
 		server = internal.NewRpcServer(c.ListenOn, serverOptions...)
 	}
 
 	server.SetName(c.Name)
+
 	metrics.SetName(c.Name)
+
 	setupStreamInterceptors(server, c)
+
 	setupUnaryInterceptors(server, c, metrics)
+
 	if err = setupAuthInterceptors(server, c); err != nil {
 		return nil, err
 	}
@@ -65,6 +80,7 @@ func NewServer(c RpcServerConf, register internal.RegisterFn) (*RpcServer, error
 	}
 
 	return rpcServer, nil
+
 }
 
 // AddOptions adds given options.
@@ -86,10 +102,15 @@ func (rs *RpcServer) AddUnaryInterceptors(interceptors ...grpc.UnaryServerInterc
 // Graceful shutdown is enabled by default.
 // Use proc.SetTimeToForceQuit to customize the graceful shutdown period.
 func (rs *RpcServer) Start() {
+
 	if err := rs.server.Start(rs.register); err != nil {
+
 		logx.Error(err)
+
 		panic(err)
+
 	}
+
 }
 
 // Stop stops the RpcServer.

@@ -20,7 +20,8 @@ const (
 
 var (
 	fillDefaultUnmarshaler = mapping.NewUnmarshaler(jsonTagKey, mapping.WithDefault())
-	loaders                = map[string]func([]byte, any) error{
+
+	loaders = map[string]func([]byte, any) error{
 		".json": LoadFromJsonBytes,
 		".toml": LoadFromTomlBytes,
 		".yaml": LoadFromYamlBytes,
@@ -43,23 +44,27 @@ func FillDefault(v any) error {
 
 // Load loads config into v from file, .json, .yaml and .yml are acceptable.
 func Load(file string, v any, opts ...Option) error {
+
 	content, err := os.ReadFile(file)
+
 	if err != nil {
 		return err
 	}
 
 	loader, ok := loaders[strings.ToLower(path.Ext(file))]
+
 	if !ok {
 		return fmt.Errorf("unrecognized file type: %s", file)
 	}
 
 	var opt options
+
 	for _, o := range opts {
 		o(&opt)
 	}
 
 	if opt.env {
-		return loader([]byte(os.ExpandEnv(string(content))), v)
+		return loader([]byte(os.ExpandEnv(string(content))), v) // 表示先将ENV替换掉
 	}
 
 	if err = loader(content, v); err != nil {
@@ -67,6 +72,7 @@ func Load(file string, v any, opts ...Option) error {
 	}
 
 	return validate(v)
+
 }
 
 // LoadConfig loads config into v from file, .json, .yaml and .yml are acceptable.
@@ -75,14 +81,18 @@ func LoadConfig(file string, v any, opts ...Option) error {
 	return Load(file, v, opts...)
 }
 
+// *********************************************************************************************************************
 // LoadFromJsonBytes loads config into v from content json bytes.
 func LoadFromJsonBytes(content []byte, v any) error {
+
 	info, err := buildFieldsInfo(reflect.TypeOf(v), "")
+
 	if err != nil {
 		return err
 	}
 
 	var m map[string]any
+
 	if err = jsonx.Unmarshal(content, &m); err != nil {
 		return err
 	}
@@ -91,36 +101,47 @@ func LoadFromJsonBytes(content []byte, v any) error {
 
 	if err = mapping.UnmarshalJsonMap(lowerCaseKeyMap, v,
 		mapping.WithCanonicalKeyFunc(toLowerCase)); err != nil {
+
 		return err
+
 	}
 
 	return validate(v)
+
 }
 
 // LoadConfigFromJsonBytes loads config into v from content json bytes.
 // Deprecated: use LoadFromJsonBytes instead.
 func LoadConfigFromJsonBytes(content []byte, v any) error {
+
 	return LoadFromJsonBytes(content, v)
+
 }
 
 // LoadFromTomlBytes loads config into v from content toml bytes.
 func LoadFromTomlBytes(content []byte, v any) error {
+
 	b, err := encoding.TomlToJson(content)
+
 	if err != nil {
 		return err
 	}
 
 	return LoadFromJsonBytes(b, v)
+
 }
 
 // LoadFromYamlBytes loads config into v from content yaml bytes.
 func LoadFromYamlBytes(content []byte, v any) error {
+
 	b, err := encoding.YamlToJson(content)
+
 	if err != nil {
 		return err
 	}
 
 	return LoadFromJsonBytes(b, v)
+
 }
 
 // LoadConfigFromYamlBytes loads config into v from content yaml bytes.
@@ -129,11 +150,14 @@ func LoadConfigFromYamlBytes(content []byte, v any) error {
 	return LoadFromYamlBytes(content, v)
 }
 
+// *********************************************************************************************************************
 // MustLoad loads config into v from path, exits on error.
 func MustLoad(path string, v any, opts ...Option) {
+
 	if err := Load(path, v, opts...); err != nil {
 		log.Fatalf("error: config file %s, %s", path, err.Error())
 	}
+
 }
 
 func addOrMergeFields(info *fieldInfo, key string, child *fieldInfo, fullName string) error {
@@ -193,20 +217,31 @@ func buildAnonymousFieldInfo(info *fieldInfo, lowerCaseName string, ft reflect.T
 }
 
 func buildFieldsInfo(tp reflect.Type, fullName string) (*fieldInfo, error) {
+
 	tp = mapping.Deref(tp)
 
 	switch tp.Kind() {
+
 	case reflect.Struct:
+
 		return buildStructFieldsInfo(tp, fullName)
+
 	case reflect.Array, reflect.Slice, reflect.Map:
+
 		return buildFieldsInfo(mapping.Deref(tp.Elem()), fullName)
+
 	case reflect.Chan, reflect.Func:
+
 		return nil, fmt.Errorf("unsupported type: %s, fullName: %s", tp.Kind(), fullName)
+
 	default:
+
 		return &fieldInfo{
 			children: make(map[string]*fieldInfo),
 		}, nil
+
 	}
+
 }
 
 func buildNamedFieldInfo(info *fieldInfo, lowerCaseName string, ft reflect.Type, fullName string) error {

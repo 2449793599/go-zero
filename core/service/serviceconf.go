@@ -29,8 +29,8 @@ type (
 	DevServerConfig = devserver.Config
 
 	// A ServiceConf is a service config.
-	ServiceConf struct {
-		Name       string
+	ServiceConf struct { // 通用配置
+		Name       string //
 		Log        logx.LogConf
 		Mode       string `json:",default=pro,options=dev|test|rt|pre|pro"`
 		MetricsUrl string `json:",optional"`
