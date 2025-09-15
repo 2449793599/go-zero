@@ -41,26 +41,35 @@ type (
 
 // MustNewClient returns a Client, exits on any error.
 func MustNewClient(c RpcClientConf, options ...ClientOption) Client {
+
 	cli, err := NewClient(c, options...)
+
 	logx.Must(err)
+
 	return cli
+
 }
 
 // NewClient returns a Client.
 func NewClient(c RpcClientConf, options ...ClientOption) (Client, error) {
+
 	var opts []ClientOption
+
 	if c.HasCredential() {
 		opts = append(opts, WithDialOption(grpc.WithPerRPCCredentials(&auth.Credential{
 			App:   c.App,
 			Token: c.Token,
 		})))
 	}
+
 	if c.NonBlock {
 		opts = append(opts, WithNonBlock())
 	}
+
 	if c.Timeout > 0 {
 		opts = append(opts, WithTimeout(time.Duration(c.Timeout)*time.Millisecond))
 	}
+
 	if c.KeepaliveTime > 0 {
 		opts = append(opts, WithDialOption(grpc.WithKeepaliveParams(keepalive.ClientParameters{
 			Time: c.KeepaliveTime,
@@ -70,11 +79,13 @@ func NewClient(c RpcClientConf, options ...ClientOption) (Client, error) {
 	opts = append(opts, options...)
 
 	target, err := c.BuildTarget()
+
 	if err != nil {
 		return nil, err
 	}
 
 	client, err := internal.NewClient(target, c.Middlewares, opts...)
+
 	if err != nil {
 		return nil, err
 	}
@@ -82,11 +93,14 @@ func NewClient(c RpcClientConf, options ...ClientOption) (Client, error) {
 	return &RpcClient{
 		client: client,
 	}, nil
+
 }
 
 // NewClientWithTarget returns a Client with connecting to given target.
 func NewClientWithTarget(target string, opts ...ClientOption) (Client, error) {
+
 	var config RpcClientConf
+
 	if err := conf.FillDefault(&config); err != nil {
 		return nil, err
 	}
@@ -94,6 +108,7 @@ func NewClientWithTarget(target string, opts ...ClientOption) (Client, error) {
 	config.Target = target
 
 	return NewClient(config, opts...)
+
 }
 
 // Conn returns the underlying grpc.ClientConn.

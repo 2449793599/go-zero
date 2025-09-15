@@ -44,6 +44,7 @@ type engine struct {
 }
 
 func newEngine(c RestConf) *engine {
+
 	svr := &engine{
 		conf:    c,
 		timeout: time.Duration(c.Timeout) * time.Millisecond,
@@ -56,6 +57,7 @@ func newEngine(c RestConf) *engine {
 	}
 
 	return svr
+
 }
 
 func (ng *engine) addRoutes(r featuredRoutes) {
@@ -297,6 +299,7 @@ func (ng *engine) setUnsignedCallback(callback handler.UnsignedCallback) {
 }
 
 func (ng *engine) signatureVerifier(signature signatureSetting) (func(chain.Chain) chain.Chain, error) {
+
 	if !signature.enabled {
 		return func(chn chain.Chain) chain.Chain {
 			return chn
@@ -304,6 +307,7 @@ func (ng *engine) signatureVerifier(signature signatureSetting) (func(chain.Chai
 	}
 
 	if len(signature.PrivateKeys) == 0 {
+
 		if signature.Strict {
 			return nil, ErrSignatureConfig
 		}
@@ -311,21 +315,29 @@ func (ng *engine) signatureVerifier(signature signatureSetting) (func(chain.Chai
 		return func(chn chain.Chain) chain.Chain {
 			return chn
 		}, nil
+
 	}
 
 	decrypters := make(map[string]codec.RsaDecrypter)
+
 	for _, key := range signature.PrivateKeys {
+
 		fingerprint := key.Fingerprint
+
 		file := key.KeyFile
+
 		decrypter, err := codec.NewRsaDecrypter(file)
+
 		if err != nil {
 			return nil, err
 		}
 
 		decrypters[fingerprint] = decrypter
+
 	}
 
 	return func(chn chain.Chain) chain.Chain {
+
 		if ng.unsignedCallback == nil {
 			return chn.Append(handler.LimitContentSecurityHandler(ng.conf.MaxBytes,
 				decrypters, signature.Expiry, signature.Strict))
@@ -334,9 +346,11 @@ func (ng *engine) signatureVerifier(signature signatureSetting) (func(chain.Chai
 		return chn.Append(handler.LimitContentSecurityHandler(ng.conf.MaxBytes,
 			decrypters, signature.Expiry, signature.Strict, ng.unsignedCallback))
 	}, nil
+
 }
 
 func (ng *engine) start(router httpx.Router, opts ...StartOption) error {
+
 	if err := ng.bindRoutes(router); err != nil {
 		return err
 	}
@@ -359,6 +373,7 @@ func (ng *engine) start(router httpx.Router, opts ...StartOption) error {
 
 	return internal.StartHttps(ng.conf.Host, ng.conf.Port, ng.conf.CertFile,
 		ng.conf.KeyFile, router, opts...)
+
 }
 
 func (ng *engine) use(middleware Middleware) {
@@ -366,7 +381,9 @@ func (ng *engine) use(middleware Middleware) {
 }
 
 func (ng *engine) withNetworkTimeout() internal.StartOption {
+
 	return func(svr *http.Server) {
+
 		if !ng.hasTimeout() {
 			return
 		}
@@ -378,16 +395,22 @@ func (ng *engine) withNetworkTimeout() internal.StartOption {
 		// factor 1.1, to avoid servers don't have enough time to write responses.
 		// setting the factor less than 1.0 may lead clients not receiving the responses.
 		svr.WriteTimeout = 11 * ng.timeout / 10
+
 	}
+
 }
 
 func buildSSERoutes(routes []Route) []Route {
+
 	for i, route := range routes {
+
 		h := route.Handler
+
 		routes[i].Handler = func(w http.ResponseWriter, r *http.Request) {
 			// remove the default write deadline set by http.Server,
 			// because SSE requires the connection to be kept alive indefinitely.
 			rc := http.NewResponseController(w)
+
 			if err := rc.SetWriteDeadline(time.Time{}); err != nil {
 				logc.Errorf(r.Context(), "set conn write deadline failed: %v", err)
 			}
@@ -395,11 +418,15 @@ func buildSSERoutes(routes []Route) []Route {
 			w.Header().Set(header.ContentType, header.ContentTypeEventStream)
 			w.Header().Set(header.CacheControl, header.CacheControlNoCache)
 			w.Header().Set(header.Connection, header.ConnectionKeepAlive)
+
 			h(w, r)
+
 		}
+
 	}
 
 	return routes
+
 }
 
 func convertMiddleware(ware Middleware) func(http.Handler) http.Handler {

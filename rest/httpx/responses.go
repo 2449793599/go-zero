@@ -30,10 +30,13 @@ func Error(w http.ResponseWriter, err error, fns ...func(w http.ResponseWriter, 
 // ErrorCtx writes err into w.
 func ErrorCtx(ctx context.Context, w http.ResponseWriter, err error,
 	fns ...func(w http.ResponseWriter, err error)) {
+
 	writeJson := func(w http.ResponseWriter, code int, v any) {
 		WriteJsonCtx(ctx, w, code, v)
 	}
+
 	doHandleError(w, err, buildErrorHandler(ctx), writeJson, fns...)
+
 }
 
 // Ok writes HTTP 200 OK into w.
@@ -119,9 +122,11 @@ func WriteJson(w http.ResponseWriter, code int, v any) {
 
 // WriteJsonCtx writes v as json string into w with code.
 func WriteJsonCtx(ctx context.Context, w http.ResponseWriter, code int, v any) {
+
 	if err := doWriteJson(w, code, v); err != nil {
 		logc.Error(ctx, err)
 	}
+
 }
 
 func buildErrorHandler(ctx context.Context) func(error) (int, any) {
@@ -142,11 +147,15 @@ func buildErrorHandler(ctx context.Context) func(error) (int, any) {
 func doHandleError(w http.ResponseWriter, err error, handler func(error) (int, any),
 	writeJson func(w http.ResponseWriter, code int, v any),
 	fns ...func(w http.ResponseWriter, err error)) {
+
 	if handler == nil {
+
 		if len(fns) > 0 {
+
 			for _, fn := range fns {
 				fn(w, err)
 			}
+
 		} else if errcode.IsGrpcError(err) {
 			// don't unwrap error and get status.Message(),
 			// it hides the rpc error headers.
@@ -156,12 +165,17 @@ func doHandleError(w http.ResponseWriter, err error, handler func(error) (int, a
 		}
 
 		return
+
 	}
 
 	code, body := handler(err)
+
 	if body == nil {
+
 		w.WriteHeader(code)
+
 		return
+
 	}
 
 	switch v := body.(type) {
@@ -170,6 +184,7 @@ func doHandleError(w http.ResponseWriter, err error, handler func(error) (int, a
 	default:
 		writeJson(w, code, body)
 	}
+
 }
 
 func doWriteJson(w http.ResponseWriter, code int, v any) error {

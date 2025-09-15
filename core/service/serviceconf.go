@@ -51,20 +51,25 @@ func (sc ServiceConf) MustSetUp() {
 
 // SetUp sets up the service.
 func (sc ServiceConf) SetUp() error {
+
 	if len(sc.Log.ServiceName) == 0 {
 		sc.Log.ServiceName = sc.Name
 	}
+
 	if err := logx.SetUp(sc.Log); err != nil {
 		return err
 	}
 
 	sc.initMode()
+
 	prometheus.StartAgent(sc.Prometheus)
 
 	if len(sc.Telemetry.Name) == 0 {
 		sc.Telemetry.Name = sc.Name
 	}
+
 	trace.StartAgent(sc.Telemetry)
+
 	proc.Setup(sc.Shutdown)
 	proc.AddShutdownListener(func() {
 		trace.StopAgent()
@@ -75,9 +80,11 @@ func (sc ServiceConf) SetUp() error {
 	}
 
 	devserver.StartAgent(sc.DevServer)
+
 	profiling.Start(sc.Profiling)
 
 	return nil
+
 }
 
 func (sc ServiceConf) initMode() {
